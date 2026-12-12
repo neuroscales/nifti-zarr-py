@@ -1,4 +1,4 @@
-# JSON schema
+# NIfTI header in JSON form
 
 The JSON variant of the NIfTI header, stored in the attributes of the
 `nifti` Zarr array (`nifti/zarr.json`) (see [section 2.4 of the specification](specification.md#24-nifti-header)),

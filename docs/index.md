@@ -33,8 +33,9 @@ possible.
 - **NIfTI priority:** where the NIfTI header and the OME-Zarr metadata
   disagree, the NIfTI header wins.
 
-The full rules are in the [specification](specification.md), and the JSON
-header is described by the [JSON schema](schema.md).
+The full rules are in the [specification](specification.md), and the schema
+for the JSON version of the header is on the
+[NIfTI header in JSON form](schema.md) page.
 
 ## Quick start
 

@@ -9,7 +9,7 @@ repo_name: neuroscales/nifti-zarr-py
 nav:
   - Home: index.md
   - Specification: specification.md
-  - JSON schema: schema.md
+  - NIfTI header in JSON form: schema.md
   - Python package: python-package.md
   - API reference: api.md
   - Building the docs: building-the-docs.md
