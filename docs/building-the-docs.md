@@ -41,7 +41,7 @@ files in `docs/`:
 | ---- | ------ |
 | Home | `docs/index.md` |
 | Specification | `nifti-zarr-schema/README.md` ([neuroscales/nifti-zarr](https://github.com/neuroscales/nifti-zarr)) |
-| NIfTI header in JSON form | `nifti-zarr-schema/nifti-zarr-schema-1.0.rc1.json` |
+| NIfTI header in JSON form | `nifti-zarr-schema/nifti-zarr-schema.json` |
 | Python package | `README.md` |
 | API reference | Docstrings in the `niizarr` package |
 | Building the docs | `docs/building-the-docs.md` |
