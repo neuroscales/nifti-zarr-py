@@ -8,18 +8,6 @@ the original NIfTI header alongside it, so the data can be streamed, viewed
 and processed at any scale without losing the NIfTI metadata that
 neuroimaging tools rely on.
 
-## Why NIfTI-Zarr
-
-Classic neuroimaging files such as `.nii.gz` store the whole image as one
-contiguous array in a single file. At large scales this means that they
-store only one resolution, so there is no quick low-resolution overview.
-
-Zarr and OME-Zarr solve this with chunked, compressed, multi-resolution
-storage, but OME-Zarr can't yet express
-the affine transforms and intensity scaling that NIfTI images carry.
-NIfTI-Zarr adds that NIfTI layer on top of OME-Zarr, in the simplest way
-possible.
-
 ## Design principles
 
 - **OME-Zarr compliant:** every `.nii.zarr` file is a valid OME-Zarr image, so
