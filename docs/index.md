@@ -61,7 +61,7 @@ img = zarr2nii("mri.nii.zarr")
 ```
 
 See the [Python package](python-package/index.md) page for all options, and
-the [API reference](python-package/api.md) for every function.
+the [Python API docs](python-package/api.md) for every function.
 
 ## Implementations
 

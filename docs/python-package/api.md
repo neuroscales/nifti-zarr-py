@@ -1,4 +1,4 @@
-# API reference
+# Python API docs
 
 Reference for `niizarr`, the module provided by the
 [nifti-zarr Python package](index.md). All public functions are
