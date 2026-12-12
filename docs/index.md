@@ -33,9 +33,9 @@ possible.
 - **NIfTI priority:** where the NIfTI header and the OME-Zarr metadata
   disagree, the NIfTI header wins.
 
-The full rules are in the [specification](specification.md), and the schema
-for the JSON version of the header is on the
-[NIfTI header in JSON form](schema.md) page.
+The full rules are in the [specification](specification/index.md), and the
+schema for the JSON version of the header is on the
+[NIfTI header in JSON form](specification/schema.md) page.
 
 ## Quick start
 
@@ -60,8 +60,8 @@ nii2zarr("mri.nii.gz", "mri.nii.zarr")
 img = zarr2nii("mri.nii.zarr")
 ```
 
-See the [Python package](python-package.md) page for all options, and the
-[Python API](api.md) page for every function.
+See the [Python package](python-package/index.md) page for all options, and
+the [API reference](python-package/api.md) for every function.
 
 ## Implementations
 

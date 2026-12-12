@@ -1,7 +1,7 @@
-# Python API
+# API reference
 
 Reference for `niizarr`, the module provided by the
-[nifti-zarr Python package](python-package.md). All public functions are
+[nifti-zarr Python package](index.md). All public functions are
 importable from the top-level `niizarr` module.
 
 ## Conversion

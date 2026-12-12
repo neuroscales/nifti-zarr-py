@@ -8,10 +8,12 @@ repo_name: neuroscales/nifti-zarr-py
 
 nav:
   - Welcome: index.md
-  - Specification: specification.md
-  - NIfTI header in JSON form: schema.md
-  - Python package: python-package.md
-  - Python API: api.md
+  - Specification:
+      - Specification: specification/index.md
+      - NIfTI header in JSON form: specification/schema.md
+  - Python package:
+      - Python package: python-package/index.md
+      - API reference: python-package/api.md
   - Building the docs: building-the-docs.md
 
 theme:
@@ -21,6 +23,8 @@ theme:
   features:
     - content.code.copy
     - navigation.footer
+    - navigation.indexes
+    - navigation.sections
     - navigation.top
     - search.highlight
     - toc.follow
