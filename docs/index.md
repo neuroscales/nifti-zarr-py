@@ -52,7 +52,8 @@ Convert a NIfTI file to NIfTI-Zarr from the command line:
 nii2zarr mri.nii.gz mri.nii.zarr
 ```
 
-Or convert from Python, and load a NIfTI-Zarr back as a `nibabel` image:
+Or convert from Python, and load a NIfTI-Zarr back as a
+[`nibabel`](https://nipy.org/nibabel/) image:
 
 ```python
 from niizarr import nii2zarr, zarr2nii
