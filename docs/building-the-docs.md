@@ -36,5 +36,6 @@ repository.
 
 The `Docs` workflow (`.github/workflows/docs.yml`) builds the site and
 checks its internal links on every pull request. On pushes to `main` of
-neuroscales/nifti-zarr-py, it also publishes the site to
+[neuroscales/nifti-zarr-py](https://github.com/neuroscales/nifti-zarr-py),
+it also publishes the site to
 <https://nifti-zarr.lincbrain.org>.
