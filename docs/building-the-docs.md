@@ -39,10 +39,12 @@ files in `docs/`:
 
 | Page | Source |
 | ---- | ------ |
-| Home | `README.md` |
+| Home | `docs/index.md` |
 | Specification | `nifti-zarr-schema/README.md` ([neuroscales/nifti-zarr](https://github.com/neuroscales/nifti-zarr)) |
 | JSON schema | `nifti-zarr-schema/nifti-zarr-schema-1.0.rc1.json` |
+| Python package | `README.md` |
 | API reference | Docstrings in the `niizarr` package |
+| Building the docs | `docs/building-the-docs.md` |
 
 The Specification and JSON schema pages are rendered from the
 [neuroscales/nifti-zarr](https://github.com/neuroscales/nifti-zarr)

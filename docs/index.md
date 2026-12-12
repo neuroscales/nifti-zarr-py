@@ -1,1 +1,72 @@
---8<-- "README.md"
+# NIfTI-Zarr
+
+NIfTI-Zarr (`.nii.zarr`) is a format for storing neuroimaging data in the
+cloud. It stores a NIfTI image as an
+[OME-Zarr](https://ngff.openmicroscopy.org) multi-resolution image, and keeps
+the original NIfTI header alongside it, so the data can be streamed, viewed
+and processed at any scale without losing the NIfTI metadata that
+neuroimaging tools rely on.
+
+## Why NIfTI-Zarr
+
+Classic neuroimaging files such as `.nii.gz` store the whole image as one
+contiguous array in a single file. At large scales this means that they:
+
+- store only one resolution, so there is no quick low-resolution overview;
+- can't be read efficiently in parallel chunks;
+- don't compress 3D image data efficiently.
+
+[Zarr](https://zarr.readthedocs.io) and OME-Zarr solve these problems with
+chunked, compressed, multi-resolution storage, but OME-Zarr can't yet express
+the affine transforms and intensity scaling that NIfTI images carry.
+NIfTI-Zarr adds that NIfTI layer on top of OME-Zarr, in the simplest way
+possible.
+
+## Design principles
+
+- **OME-Zarr compliant:** every `.nii.zarr` file is a valid OME-Zarr image, so
+  OME-Zarr viewers can display it.
+- **OME-Zarr minimal:** it uses only the OME-Zarr metadata needed to describe
+  multi-resolution neuroimaging data.
+- **NIfTI compliant:** the binary NIfTI header is stored unchanged in a
+  `nifti` Zarr array, with an optional JSON version for readability.
+- **NIfTI priority:** where the NIfTI header and the OME-Zarr metadata
+  disagree, the NIfTI header wins.
+
+The full rules are in the [specification](specification.md), and the JSON
+header is described by the [JSON schema](schema.md).
+
+## Quick start
+
+Install the Python package:
+
+```bash
+pip install nifti-zarr
+```
+
+Convert a NIfTI file to NIfTI-Zarr from the command line:
+
+```bash
+nii2zarr mri.nii.gz mri.nii.zarr
+```
+
+Or from Python, and load a NIfTI-Zarr back as a `nibabel` image:
+
+```python
+from niizarr import nii2zarr, zarr2nii
+
+nii2zarr("mri.nii.gz", "mri.nii.zarr")
+img = zarr2nii("mri.nii.zarr")
+```
+
+See the [Python package](python-package.md) page for all options, and the
+[API reference](api.md) for every function.
+
+## Implementations
+
+- **Python:** [nifti-zarr-py](https://github.com/neuroscales/nifti-zarr-py),
+  documented on this site.
+- **Julia:** [NIfTIZarr.jl](https://github.com/neuroscales/NIfTIZarr.jl).
+- **Neuroglancer:** [ngtools](https://github.com/neuroscales/ngtools)
+  displays NIfTI-Zarr files with the correct orientation in
+  [neuroglancer](https://github.com/google/neuroglancer).
