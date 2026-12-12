@@ -15,8 +15,8 @@ nav:
 
 theme:
   name: material
-  logo: assets/images/neuroscales-logo.png
-  favicon: assets/images/neuroscales-favicon.png
+  logo: assets/images/linc.logo.color+white.alpha.notext.png
+  favicon: assets/images/linc.logo.color+white.notext+square.png
   features:
     - content.code.copy
     - navigation.footer
@@ -35,6 +35,9 @@ theme:
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
+
+extra_css:
+  - stylesheets/extra.css
 
 plugins:
   - search
