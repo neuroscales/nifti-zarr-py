@@ -7,6 +7,9 @@ natively.
 
 ## Preview locally
 
+Run these commands from the root of the repository; the build can't find
+the included READMEs from any other directory.
+
 The specification is included from the `nifti-zarr-schema` submodule, so
 check it out first:
 
