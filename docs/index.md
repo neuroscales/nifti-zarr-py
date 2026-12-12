@@ -11,14 +11,11 @@ neuroimaging tools rely on.
 ## Why NIfTI-Zarr
 
 Classic neuroimaging files such as `.nii.gz` store the whole image as one
-contiguous array in a single file. At large scales this means that they:
+contiguous array in a single file. At large scales this means that they
+store only one resolution, so there is no quick low-resolution overview.
 
-- store only one resolution, so there is no quick low-resolution overview;
-- can't be read efficiently in parallel chunks;
-- don't compress 3D image data efficiently.
-
-Zarr and OME-Zarr solve these problems with
-chunked, compressed, multi-resolution storage, but OME-Zarr can't yet express
+Zarr and OME-Zarr solve this with chunked, compressed, multi-resolution
+storage, but OME-Zarr can't yet express
 the affine transforms and intensity scaling that NIfTI images carry.
 NIfTI-Zarr adds that NIfTI layer on top of OME-Zarr, in the simplest way
 possible.
