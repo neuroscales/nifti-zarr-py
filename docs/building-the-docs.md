@@ -40,7 +40,7 @@ files in `docs/`:
 | Page | Source |
 | ---- | ------ |
 | Welcome | `docs/index.md` |
-| Specification › Full specification | `nifti-zarr-schema/README.md` ([neuroscales/nifti-zarr](https://github.com/neuroscales/nifti-zarr)) |
+| Specification › Specification overview | `nifti-zarr-schema/README.md` ([neuroscales/nifti-zarr](https://github.com/neuroscales/nifti-zarr)) |
 | Specification › NIfTI header in JSON form | `nifti-zarr-schema/nifti-zarr-schema.json` |
 | Python package › Overview | `README.md` |
 | Python package › API reference | Docstrings in the `niizarr` package |
