@@ -35,6 +35,18 @@ jobs:
       - name: Build site
         run: zensical build --strict
 
+      - name: Check links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          lycheeVersion: v0.24.2
+          args: >-
+            --offline
+            --include-fragments
+            --index-files index.html
+            --root-dir ${{ github.workspace }}/site
+            --no-progress
+            site
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
