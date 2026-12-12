@@ -9,7 +9,7 @@ the data can be streamed, viewed and processed at any scale.
 ## Design principles
 
 - **OME-Zarr compliant:** every `.nii.zarr` file is a valid OME-Zarr image, so
-  OME-Zarr viewers can display it.
+  OME-Zarr viewers can open it.
 - **OME-Zarr minimal:** it uses only the OME-Zarr metadata needed to describe
   multi-resolution neuroimaging data.
 - **NIfTI compliant:** the binary NIfTI header is stored unchanged in a
