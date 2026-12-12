@@ -37,7 +37,7 @@ Issues = "https://github.com/neuroscales/nifti-zarr-py/issues"
 [dependency-groups]
 docs = [
     "zensical ~= 0.1.3",
-    "mkdocstrings-python >= 2.0",
+    "mkdocstrings-python >= 2.0, < 3",
     "ruff",
 ]
 
