@@ -1,4 +1,4 @@
-# NIfTI-Zarr
+# Welcome to NIfTI-Zarr
 
 NIfTI-Zarr (`.nii.zarr`) is a format for storing neuroimaging data in the
 cloud. It stores a NIfTI image as an
