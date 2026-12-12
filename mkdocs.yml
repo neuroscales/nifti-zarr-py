@@ -7,7 +7,7 @@ repo_url: https://github.com/neuroscales/nifti-zarr-py
 repo_name: neuroscales/nifti-zarr-py
 
 nav:
-  - Specification overview: index.md
+  - Welcome: index.md
   - Specification: specification.md
   - NIfTI header in JSON form: schema.md
   - Python package: python-package.md
