@@ -68,6 +68,6 @@ the [Python API docs](python-package/api.md) for every function.
 
 - **Python:** [nifti-zarr-py](python-package/index.md), documented on this
   site.
-- **Neuroglancer:** [ngtools](https://github.com/neuroscales/ngtools)
+- **Neuroglancer:** [ngtools](https://neuroscales.github.io/ngtools/)
   displays NIfTI-Zarr files with the correct orientation in
   [neuroglancer](https://github.com/google/neuroglancer).
