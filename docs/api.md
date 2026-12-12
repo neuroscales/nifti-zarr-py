@@ -1,6 +1,8 @@
-# API reference
+# Python API
 
-All public functions are importable from the top-level `niizarr` package.
+Reference for `niizarr`, the module provided by the
+[nifti-zarr Python package](python-package.md). All public functions are
+importable from the top-level `niizarr` module.
 
 ## Conversion
 

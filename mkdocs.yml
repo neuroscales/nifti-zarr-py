@@ -11,7 +11,7 @@ nav:
   - Specification: specification.md
   - NIfTI header in JSON form: schema.md
   - Python package: python-package.md
-  - API reference: api.md
+  - Python API: api.md
   - Building the docs: building-the-docs.md
 
 theme:

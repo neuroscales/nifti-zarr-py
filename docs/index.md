@@ -61,13 +61,12 @@ img = zarr2nii("mri.nii.zarr")
 ```
 
 See the [Python package](python-package.md) page for all options, and the
-[API reference](api.md) for every function.
+[Python API](api.md) page for every function.
 
 ## Implementations
 
 - **Python:** [nifti-zarr-py](https://github.com/neuroscales/nifti-zarr-py),
   documented on this site.
-- **Julia:** [NIfTIZarr.jl](https://github.com/neuroscales/NIfTIZarr.jl).
 - **Neuroglancer:** [ngtools](https://github.com/neuroscales/ngtools)
   displays NIfTI-Zarr files with the correct orientation in
   [neuroglancer](https://github.com/google/neuroglancer).
