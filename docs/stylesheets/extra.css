@@ -1,7 +1,3 @@
 [data-md-color-scheme="slate"] .md-logo img {
-  visibility: hidden;
-}
-
-[data-md-color-scheme="slate"] .md-logo {
-  background: url("../assets/images/linc.logo.color+black.alpha.notext.png") center / contain no-repeat content-box;
+  content: url("../assets/images/linc.logo.color+black.alpha.notext.png");
 }
