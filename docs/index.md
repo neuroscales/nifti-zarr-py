@@ -2,11 +2,9 @@
 
 NIfTI-Zarr (`.nii.zarr`) is a format for storing neuroimaging data in
 [Zarr](https://zarr.dev) for improved performance in the cloud. It stores a
-NIfTI image as an
-[OME-Zarr](https://ngff.openmicroscopy.org) multi-resolution image, and keeps
-the original NIfTI header alongside it, so the data can be streamed, viewed
-and processed at any scale without losing the NIfTI metadata that
-neuroimaging tools rely on.
+NIfTI image as an [OME-Zarr](https://ngff.openmicroscopy.org)
+multi-resolution image, and keeps the original NIfTI header alongside it, so
+the data can be streamed, viewed and processed at any scale.
 
 ## Design principles
 
