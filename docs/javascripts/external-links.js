@@ -1,8 +1,1 @@
-document$.subscribe(() => {
-  for (const link of document.querySelectorAll("a[href]")) {
-    if (link.hostname && link.hostname !== location.hostname) {
-      link.target = "_blank";
-      link.rel = "noopener";
-    }
-  }
-});
+document.querySelectorAll('a[href^="http"]').forEach((link) => (link.target = "_blank"));
