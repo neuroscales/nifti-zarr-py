@@ -43,6 +43,9 @@ theme:
 
 extra:
   generator: false
+  analytics:
+    provider: google
+    property: G-0TFHJQSZCX
 
 extra_css:
   - stylesheets/extra.css
