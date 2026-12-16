@@ -487,6 +487,130 @@ def write_nifti_header(
     return
 
 
+def _nii2zarr_streaming(
+        inp, out, nbheader, jsonheader, *, chunk, shard, nb_levels, method,
+        no_pyramid_axis, fill_value, compressor, compressor_options,
+        ome_version, validate, max_memory, workers, slab_depth,
+) -> None:
+    """Streaming (bounded-memory) implementation of `nii2zarr`.
+
+    Reads z-slabs (the slowest NIfTI axis) and writes level 0 plus a 2x
+    windowed-mean pyramid in a single pass. See `niizarr._stream`.
+    """
+    import os as _os
+    from ._stream import (
+        StreamingPyramidWriter, plan_for_memory, stream_volume,
+        _level_shards, level_shapes,
+    )
+
+    if method != "mean":
+        raise ValueError(
+            "streaming=True builds a 2x windowed-mean pyramid; "
+            "pass method='mean' (a streaming gaussian pyramid is not "
+            "implemented yet).")
+    shape = tuple(int(n) for n in inp.shape)
+    while len(shape) > 3 and shape[-1] == 1:
+        shape = shape[:-1]
+    if len(shape) != 3:
+        raise ValueError("streaming=True currently supports 3D volumes only "
+                         f"(got shape {inp.shape}).")
+    nx, ny, nz = shape
+    dataobj = inp.dataobj
+
+    # on-disk (unscaled) dtype, with the NIfTI byte order kept
+    byteorder_swapped = inp.header.endianness != SYS_BYTEORDER
+    byteorder = SYS_BYTEORDER_SWAPPED if byteorder_swapped else SYS_BYTEORDER
+    data_type = JNIFTI_ZARR[jsonheader['DataType']]
+    if isinstance(data_type, tuple):
+        raise ValueError("streaming=True does not support structured dtypes")
+    data_type = ('|' + data_type) if data_type.endswith('1') else (byteorder + data_type)
+    np_dtype = np.dtype(data_type)
+
+    if fill_value:
+        fill_value = np_dtype.type(fill_value).item()
+    compressor = _make_compressor(compressor, **compressor_options)
+
+    chunk = tuple(chunk) if isinstance(chunk, (list, tuple)) else (chunk,)
+    chunk = chunk + chunk[-1:] * max(0, 3 - len(chunk))
+    chunk_zyx = tuple(int(c) for c in chunk[::-1])  # NIfTI (i,j,k) -> (z,y,x)
+    if shard in (None, 0):
+        shard_spec = None
+    elif isinstance(shard, str):
+        shard_spec = shard
+    else:
+        shard = tuple(shard) if isinstance(shard, (list, tuple)) else (shard,)
+        shard = shard + shard[-1:] * max(0, 3 - len(shard))
+        shard_spec = tuple(int(c) for c in shard[::-1])
+
+    opts = {
+        'chunks': chunk_zyx,
+        'fill_value': fill_value if fill_value is not None else 0,
+        'compressors': compressor,
+        'dimension_names': ['z', 'y', 'x'],
+        'chunk_key_encoding': {"name": "default", "separator": "/"},
+        'config': {"order": "C"},
+    }
+    if data_type[0] in "<>":
+        endian = "little" if data_type[0] == "<" else "big"
+        opts['serializer'] = zarr.codecs.BytesCodec(endian=endian)
+
+    npa = {'x': 2, 'y': 1, 'z': 0}.get(no_pyramid_axis, no_pyramid_axis)
+    if isinstance(npa, str):
+        npa = int(npa)
+
+    zyx = (nz, ny, nx)
+    max_workers = int(workers or _os.cpu_count() or 1)
+    if max_memory:
+        shapes = level_shapes(zyx, chunk_zyx, nb_levels, npa)
+        sh0 = _level_shards(shapes[0], chunk_zyx, shard_spec)
+        tile = chunk_zyx if sh0 is not None else chunk_zyx
+        max_workers, slab_depth = plan_for_memory(
+            int(max_memory * 2**30), zyx, np_dtype.itemsize, chunk_zyx[0],
+            tile, max_workers)
+
+    writer = StreamingPyramidWriter(
+        out, zyx, np_dtype, opts, shards=shard_spec, levels=nb_levels,
+        no_pyramid_axis=npa, max_workers=max_workers, slab_depth=slab_depth,
+    )
+
+    get = getattr(dataobj, "_get_unscaled", None)
+
+    def read(z0: int, z1: int, buf: np.ndarray) -> np.ndarray:
+        slicer = (slice(None), slice(None), slice(z0, z1)) + \
+            (0,) * (len(inp.shape) - 3)
+        block = get(slicer) if get is not None else np.asanyarray(dataobj[slicer])
+        view = buf[: z1 - z0]
+        view[...] = np.asarray(block).transpose(2, 1, 0)
+        return view
+
+    stream_volume(writer, read)
+
+    for i in range(writer.nlevels):
+        out[str(i)].attrs['_ARRAY_DIMENSIONS'] = ['z', 'y', 'x']
+
+    write_ome_metadata(
+        out,
+        axes=['z', 'y', 'x'],
+        space_scale=[jsonheader["VoxelSize"][2],
+                     jsonheader["VoxelSize"][1],
+                     jsonheader["VoxelSize"][0]],
+        space_unit=JNIFTI_ZARR[jsonheader["Unit"]["L"]],
+        ome_version=ome_version,
+        # 2x moving window (level l voxel i covers base [i*2**l, (i+1)*2**l))
+        pyramid_aligns=2,
+        levels=writer.nlevels - 1,
+        no_pool=npa,
+        multiscales_type="mean pyramid",
+    )
+    write_nifti_header(out, nbheader)
+
+    if validate and 'ome_zarr_models' in globals():
+        ome_zarr_models.open_ome_zarr(out)
+    elif validate:
+        raise ImportError("The `ome-zarr-models` package is not installed, "
+                          "cannot validate the Zarr.")
+
+
 def nii2zarr(
         inp: Union[Nifti1Image, Nifti2Image, Any],
         out: Union[str, Any],
@@ -498,7 +622,7 @@ def nii2zarr(
         shard_channel: Optional[int] = None,
         shard_time: Optional[int] = None,
         nb_levels: int = -1,
-        method: Literal['gaussian', 'laplacian'] = 'gaussian',
+        method: Literal['gaussian', 'laplacian', 'mean'] = 'gaussian',
         label: Optional[bool] = None,
         no_time: bool = False,
         no_pyramid_axis: Optional[Union[str, int]] = None,
@@ -508,6 +632,10 @@ def nii2zarr(
         zarr_version: Literal[3] = 3,
         ome_version: Literal["auto", "0.5", "0.6"] = "auto",
         validate: bool = False,
+        streaming: bool = False,
+        max_memory: Optional[float] = None,
+        workers: Optional[int] = None,
+        slab_depth: Optional[int] = None,
 ) -> None:
     """
     Convert a nifti file to nifti-zarr.
@@ -565,6 +693,20 @@ def nii2zarr(
         spaces are described as coordinate systems.
     validate : bool, optional
         Validate the Zarr with the `ome-zarr-models` package.
+    streaming : bool, optional
+        Write level 0 and all pyramid levels in a single pass over z-slabs
+        read from the NIfTI file, with memory bounded by a few slabs
+        (independent of the volume size). Sharded output is appended to
+        shard files without read-modify-write, so `shard="level"` (one
+        shard per level) is cheap. Requires 3D data and `method="mean"`
+        (2x windowed mean pyramid). Default: False.
+    max_memory : float, optional
+        Streaming only: memory budget in GiB; picks the number of workers,
+        then the slab depth.
+    workers : int, optional
+        Streaming only: compression threads. Default: all CPUs.
+    slab_depth : int, optional
+        Streaming only: base-level slices per batch (rounded up to the chunk).
 
     Returns
     -------
@@ -582,7 +724,7 @@ def nii2zarr(
         if hasattr(inp, 'read'):
             inp = _load_nifti_from_stream(inp)
         else:
-            inp = nib.load(inp)
+            inp = nib.load(inp, keep_file_open=True) if streaming else nib.load(inp)
 
     out = _open_zarr(out, zarr_format=3)
 
@@ -610,6 +752,16 @@ def nii2zarr(
     #   used to obtain well-formatted metadata such as intent, voxel size
     #   or data type.
     jsonheader = nii2json(nbheader)
+
+    if streaming:
+        return _nii2zarr_streaming(
+            inp, out, nbheader, jsonheader,
+            chunk=chunk, shard=shard, nb_levels=nb_levels, method=method,
+            no_pyramid_axis=no_pyramid_axis, fill_value=fill_value,
+            compressor=compressor, compressor_options=compressor_options,
+            ome_version=ome_version, validate=validate,
+            max_memory=max_memory, workers=workers, slab_depth=slab_depth,
+        )
 
     if hasattr(inp.dataobj, "get_unscaled"):
         data = np.asarray(inp.dataobj.get_unscaled())
@@ -672,6 +824,8 @@ def nii2zarr(
     # Compute image pyramid
     if label is None:
         label = jsonheader['Intent'] in ("label", "neuronames")
+    if method == 'mean':
+        raise ValueError("method='mean' is only implemented with streaming=True")
     pyramid_fn = pyramid_gaussian if method[0] == 'g' else pyramid_laplacian
 
     chunksize = np.array((chunk,) * 3 if isinstance(chunk, int) else chunk)
@@ -770,6 +924,11 @@ def nii2zarr(
     return
 
 
+def _shard_arg(value: str):
+    """CLI: an integer shard size, or "level"."""
+    return value if value == "level" else int(value)
+
+
 def cli(args=None):
     """    Command-line entrypoint"""
     parser = argparse.ArgumentParser(
@@ -796,7 +955,9 @@ def cli(args=None):
              'Unchunk if you want to display all timepoints as a single RGB '
              'layer in neuroglancer. Chunked by default.')
     parser.add_argument(
-        '--shard', type=int, default=None, help='Spatial shard size.')
+        '--shard', type=_shard_arg, default=None,
+        help='Spatial shard size, or "level" for one shard per level '
+             '(streaming only).')
     parser.add_argument(
         '--unshard-channels', action='store_true',
         help='Save all channels in a single shard.')
@@ -808,7 +969,8 @@ def cli(args=None):
         help='Number of levels in the pyramid. '
              'If -1 (default), use as many levels as possible.')
     parser.add_argument(
-        '--method', choices=('gaussian', 'laplacian'), default='gaussian',
+        '--method', choices=('gaussian', 'laplacian', 'mean'),
+        default=None,
         help='Pyramid method.')
     parser.add_argument(
         '--fill', default=None, help='Missing value.')
@@ -834,6 +996,19 @@ def cli(args=None):
     parser.add_argument(
         '--validate', action='store_true',
         help='Validate the Zarr with the `ome-zarr-models` package.')
+    parser.add_argument(
+        '--streaming', action='store_true',
+        help='Single pass over z-slabs with bounded memory '
+             '(3D only; 2x mean pyramid).')
+    parser.add_argument(
+        '--max-memory', type=float, default=None,
+        help='Streaming memory budget in GiB.')
+    parser.add_argument(
+        '--workers', type=int, default=None,
+        help='Streaming compression threads (default: all CPUs).')
+    parser.add_argument(
+        '--slab-depth', type=int, default=None,
+        help='Streaming base-level slices per batch.')
 
     args = args or sys.argv[1:]
     args = parser.parse_args(args)
@@ -851,7 +1026,7 @@ def cli(args=None):
         shard_channel=0 if args.unshard_channels else 1,
         shard_time=0 if args.unshard_time else 1,
         nb_levels=args.levels,
-        method=args.method,
+        method=args.method or ('mean' if args.streaming else 'gaussian'),
         fill_value=args.fill,
         compressor=args.compressor,
         label=args.label,
@@ -859,4 +1034,8 @@ def cli(args=None):
         no_pyramid_axis=args.no_pyramid_axis,
         ome_version=args.ome_version,
         validate=args.validate,
+        streaming=args.streaming,
+        max_memory=args.max_memory,
+        workers=args.workers,
+        slab_depth=args.slab_depth,
     )
