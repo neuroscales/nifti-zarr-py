@@ -261,10 +261,19 @@ def zarr2nii(
         if offsets:
             phys1[:3, -1] = list(reversed(offsets[-3:]))
 
-        qform = qform @ (np.linalg.inv(phys0) @ phys1)
-        sform = sform @ (np.linalg.inv(phys0) @ phys1)
-        niiheader.set_qform(qform, qcode)
-        niiheader.set_sform(sform, scode)
+        level_to_base = np.linalg.inv(phys0) @ phys1
+        # get_[qs]form(coded=True) returns (None, 0) when the form is unset:
+        # only update the forms that exist.
+        if qform is not None:
+            niiheader.set_qform(qform @ level_to_base, qcode)
+        if sform is not None:
+            niiheader.set_sform(sform @ level_to_base, scode)
+        if qform is None and sform is None:
+            # no coded form: the affine comes from pixdim, so scale the zooms
+            zooms = list(niiheader.get_zooms())
+            for d in range(min(3, len(zooms))):
+                zooms[d] = zooms[d] * level_to_base[d, d]
+            niiheader.set_zooms(zooms)
 
     # load/map array with dask
     if is_group:
