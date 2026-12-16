@@ -55,6 +55,10 @@ usage: nii2zarr [-h]
                 [--no-pyramid-axis {x,y,z}]
                 [--ome-version {auto,0.5,0.6}]
                 [--validate]
+                [--streaming]
+                [--max-memory GIB]
+                [--workers N]
+                [--slab-depth N]
                 input [output]
 
 Convert nifti to nifti-zarr.
@@ -75,12 +79,15 @@ optional arguments:
                                 Unchunk if you want to display all timepoints
                                 as a single RGB layer in neuroglancer.
                                 Chunked by default.
-  --shard SHARD                 Spatial shard size.
+  --shard SHARD                 Spatial shard size, or "level" for one
+                                shard per pyramid level (streaming only).
   --unshard-channels            Save all channels in a single shard.
   --unshard-time                Save all timepoints in a single shard.
   --levels LEVELS               Number of levels in the pyramid.
                                 If -1 (default), use as many levels as possible.
-  --method {gaussian,laplacian} Pyramid method.
+  --method {gaussian,laplacian,mean}
+                                Pyramid method. Default: gaussian, or mean
+                                with --streaming.
   --fill FILL                   Missing value.
   --compressor {blosc,zlib}     Compressor.
   --label                       Segmentation volume.
@@ -91,7 +98,31 @@ optional arguments:
                                 Default "auto" (currently "0.6"). Writing 0.5
                                 will be deprecated in a future release.
   --validate                    Validate the Zarr with the `ome-zarr-models` package.
+  --streaming                   Single pass over z-slabs with bounded memory
+                                (3D only; 2x mean pyramid).
+  --max-memory GIB              Streaming memory budget in GiB.
+  --workers N                   Streaming compression threads
+                                (default: all CPUs).
+  --slab-depth N                Streaming base-level slices per batch.
 ```
+
+### Large volumes: streaming conversion
+
+By default `nii2zarr` loads the whole volume and builds the pyramid in
+memory (about 13x the volume size at peak). With `--streaming`, it reads
+z-slabs from the NIfTI file and writes level 0 and a 2x windowed-mean
+pyramid in a single pass, so memory is bounded by a few slabs whatever the
+volume size. Sharded output is appended to shard files as chunks fill, so
+`--shard level` (one shard per pyramid level) costs no extra memory.
+
+```shell
+nii2zarr --streaming --shard level --chunk 64 big.nii.gz big.nii.zarr
+```
+
+For example, a 900 x 1100 x 1800 int16 MRI volume converts with a peak of
+1.7 GB (45 GB in memory), and a 1140 x 800 x 1320 uint16 volume with
+0.9 GB (34 GB in memory), with 8 threads. Install `indexed_gzip` to read
+`.nii.gz` slabs efficiently.
 
 Output is always Zarr v3. With OME-Zarr 0.6, the NIfTI qform/sform spaces
 are also described as the coordinate systems `nifti:qform` / `nifti:sform`,
