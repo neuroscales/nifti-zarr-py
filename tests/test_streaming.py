@@ -148,3 +148,22 @@ def test_zarr2nii_level_qform_only(tmp_path):
     zooms0 = nib.load(path).header.get_zooms()[:3]
     np.testing.assert_allclose(b1.header.get_zooms()[:3],
                                np.array(zooms0) * 2, rtol=0.05)
+
+
+def test_streaming_uses_append_sink_for_local_paths(tmp_path):
+    """nii2zarr opens paths through fsspec; the append sink must still apply."""
+    import zarr.codecs as zc
+    from niizarr._compat import _open_zarr
+    from niizarr._stream import StreamingPyramidWriter, ShardAppendSink
+
+    g = _open_zarr(str(tmp_path / "o.zarr"), zarr_format=3)
+    opts = {"chunks": (8, 8, 8), "fill_value": 0,
+            "compressors": zc.BloscCodec(cname="zstd", clevel=1),
+            "dimension_names": ["z", "y", "x"],
+            "serializer": zc.BytesCodec(endian="little")}
+    w = StreamingPyramidWriter(g, (20, 17, 9), np.dtype("<u2"), opts,
+                               shards="level", max_workers=2)
+    try:
+        assert all(isinstance(s, ShardAppendSink) for s in w.sinks)
+    finally:
+        w.shutdown()

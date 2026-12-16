@@ -284,7 +284,7 @@ class ShardAppendSink:
         self.cps = tuple(s // c for s, c in zip(self.shard, self.chunk))
         self.fill = arr.metadata.fill_value
         self.dtype = np.dtype(arr.dtype)
-        self.root = os.path.join(str(arr.store.root), arr.path)
+        self.root = os.path.join(_local_root(arr.store), arr.path)
         self.key = arr.metadata.chunk_key_encoding.encode_chunk_key
         self._open: dict[tuple[int, int], dict] = {}
         self._shard_z: Optional[int] = None
@@ -437,6 +437,30 @@ def _resolved(value: object) -> Future:
     return fut
 
 
+def _local_root(store) -> Optional[str]:
+    """Local directory backing `store`, or None if it is not local.
+
+    Handles zarr's `LocalStore` and an `FsspecStore` on the local filesystem
+    (which is what `nii2zarr` opens for a path).
+    """
+    name = type(store).__name__
+    if name == "LocalStore":
+        return str(store.root)
+    if name == "FsspecStore":
+        fs = getattr(store, "fs", None)
+        protocol = getattr(fs, "protocol", None)
+        protocols = (protocol,) if isinstance(protocol, str) else tuple(protocol or ())
+        if fs is not None and ({"file", "local"} & set(protocols)):
+            return str(store.path)
+        # async wrapper around a local filesystem
+        inner = getattr(fs, "fs", None) or getattr(fs, "sync_fs", None)
+        inner_p = getattr(inner, "protocol", None)
+        inner_p = (inner_p,) if isinstance(inner_p, str) else tuple(inner_p or ())
+        if inner is not None and ({"file", "local"} & set(inner_p)):
+            return str(store.path)
+    return None
+
+
 def make_sink(
     arr: zarr.Array, append: Optional[bool] = None,
     slab_depth: Optional[int] = None,
@@ -444,7 +468,7 @@ def make_sink(
     """Pick `ShardAppendSink` when possible (or forced), else `ZarrApiSink`."""
     encode = None
     if append is not False and getattr(arr, "shards", None):
-        if type(arr.store).__name__ == "LocalStore":
+        if _local_root(arr.store) is not None:
             encode = _inner_encoder(arr)
     if encode is None:
         if append:
